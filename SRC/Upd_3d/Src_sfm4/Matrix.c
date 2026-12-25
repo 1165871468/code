@@ -1,4 +1,11 @@
+#include <math.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include "Matrix.h"
 #include "SEM.h"
+
+static double sample_filter(double x, double dx, const SourceFilter *filter);
 ///////////////////////////////////composite mass matrix////////////////////////////
 ///////////////////////////////////合成质量矩阵/////////////////////////////
 void Mass_matrix(short num,long elem,float *rho,double **node_array,long **Elem_array,float *Mass,float *Mass_tmp)
@@ -560,7 +567,63 @@ void Loadf_fdm(int Nxw, int Nzw, double Sx, double Sz, double Dx, double Dz, flo
 	}
 }
 
-void Loadf_sem1(short num, long elem_num, double len, double Sx, double Sz, double **node_array, long *node1_total, long **Elem_array, long *Elem1_count,
+void Loadf_fdm2(int Nxw, int Nzw, double Sx, double Sz, double Dx, double Dz, float **Sx_fdm, float **Sz_fdm, double **FDM_array_x, double **FDM_array_z, const SourceFilter *filter)
+{
+	int i, j, num1, num2, si, sj, id1, id2;
+	double mon, rr_fdm, rr, rr_sx, rr_sz, tmp_sx, tmp_sz, ss[100], par_ss[100];
+	double m, dd, dx, xx, zz, fx, fz;
+
+	rr_fdm = 2 * Dx;
+	mon = 1.0e+11;
+
+	for(i = 0; i < Nxw; i++)
+	{
+		for(j = 0; j < Nzw; j++)
+		{
+			rr_sx = FDM_array_x[i][j] - Sx;
+			rr_sz = FDM_array_z[i][j] - Sz;
+
+			rr = sqrt(rr_sx*rr_sx + rr_sz*rr_sz);
+
+			if (rr <= rr_fdm)
+			{
+				tmp_sx = FDM_array_x[i][j];
+				tmp_sz = FDM_array_z[i][j];
+
+				si = i;
+				sj = j;
+
+				rr_fdm = rr;
+			}
+		}
+	}
+	
+	dx = Dx;
+
+	for(i = 0; i < Nxw; i++)
+	{
+		for(j = 0; j < Nzw; j++)
+		{
+//			xx = FDM_array_x[i][j] - tmp_sx;
+//			zz = FDM_array_z[i][j] - tmp_sz;
+			xx = FDM_array_x[i][j] - Sx;
+			zz = FDM_array_z[i][j] - Sz;
+
+			// fx = pseudo_delt_h4(xx,  dx);
+			// fz = pseudo_delt_h4(zz,  dx);
+
+			fx = sample_filter(xx, dx, filter);
+			fz = sample_filter(zz, Dz, filter);
+
+			
+			
+			Sx_fdm[i][j] = 0.0;
+			Sz_fdm[i][j] = fx*fz;
+		}
+	}
+}
+
+void Loadf_sem(short num, long elem_num, double len, double Sx, double Sz, double **node_array, long *node1_total, long **Elem_array, long *Elem1_count,
 	float *Loadx, float *Loadz, double **Tensor)
 {
 	long i, j, i1, j1, j2, n1, n2, n3, n4, nn, N2, id1, id2, id3, id4, id[100];
@@ -620,7 +683,7 @@ void Loadf_sem1(short num, long elem_num, double len, double Sx, double Sz, doub
 
 	// printf("%10.4f%10.4f\n", Sx, Sz); sleep(1000);
 
-	len = len / 1.0;
+	len = len / 1.99;
 
 	for(i = 0; i < elem_num; i++)
 	{
@@ -677,8 +740,8 @@ void Loadf_sem1(short num, long elem_num, double len, double Sx, double Sz, doub
 	Freedouble2(num, B);
 }
 
-void Loadf_sem_syn(short num, long elem_num, double len, double Sx, double Sz, double **node_array, long *node1_total, long **Elem_array, long *Elem1_count,
-	float *Loadx, float *Loadz, double **Tensor)
+void Loadf_sem2(short num, long elem_num, double len, double Sx, double Sz, double **node_array, long *node1_total, long **Elem_array, long *Elem1_count,
+	float *Loadx, float *Loadz, double **Tensor, const SourceFilter *filter)
 {
 	long i, j, i1, j1, j2, n1, n2, n3, n4, nn, N2, id1, id2, id3, id4, id[100];
 	double xx, zz, fx, fz, coeff, DD, rr, rr_sem, rr_sx, rr_sz, tmp_sx, tmp_sz, ss[100], par_ss[100], cf1[200], cf2[200];
@@ -715,10 +778,11 @@ void Loadf_sem_syn(short num, long elem_num, double len, double Sx, double Sz, d
 			xx = node_array[id[j]][0] - Sx;
 			zz = node_array[id[j]][1] - Sz;
 
-			// fx = pseudo_delt_filter(xx, len);
-			// fz = pseudo_delt_filter(zz, len);
-			fx = pseudo_delt_h4(xx, len);
-			fz = pseudo_delt_h4(zz, len);
+//			fx = pseudo_delt_h4(xx, len);
+//			fz = pseudo_delt_h4(zz, len);
+
+			fx = sample_filter(xx, len, filter);
+			fz = sample_filter(zz, len, filter);
 
 			cf1[j] = fx*fz;
 			cf2[j] = fx*fz;
@@ -757,285 +821,6 @@ void Loadf_sem_syn(short num, long elem_num, double len, double Sx, double Sz, d
 	Freedouble2(num, B);
 }
 
-
-void Loadf_sem_syn1(short num, long elem_num, double len, double Sx, double Sz, double **node_array, long *node1_total, long **Elem_array, long *Elem1_count,
-	float *Loadx, float *Loadz, double **Tensor)
-{
-	long i, j, i1, j1, j2, nn, n1, n2, n3, n4, N2, in1, in2, id1, id2, id3, id4, id[100];
-	double xx, zz, fx, fz, fxx, fzz, coeff, mon, rr, rr_sx, rr_sz, rr_sem, tmp_sx, tmp_sz, DD, ss[100], par_ss[100];
-	double *W, *P, *dx, *dz, *Cf1, *Cf2, **B;
-
-	mon = 1.0e+0;
-	N2 = num * num;
-
-	W = Arraydouble1(num);
-	P = Arraydouble1(num);
-	dx = Arraydouble1(4);
-	dz = Arraydouble1(4);
-	Cf1 = Arraydouble1(N2);
-	Cf2 = Arraydouble1(N2);
-	B = Arraydouble2(num, num);
-
-	Weight(num - 1, W);
-
-	Position(num - 1, P);
-
-	n1 = 0;
-	n2 = num*(num - 1);
-	n3 = num*num - 1;
-	n4 = num - 1;
-
-	rr_sem = 2 * len;
-	len = len / 4.0;
-
-	for(i = 0; i < elem_num; i++) {
-		i1 = Elem1_count[i] - 1;
-
-		for(j = 0; j < N2; j++) {
-			id[j] = Elem_array[i1][j] - 1;
-
-			xx = node_array[id[j]][0] - Sx;
-			zz = node_array[id[j]][1] - Sz;
-
-			if (fabs(xx) <= 10.0*len && fabs(zz) <= 10.0*len) {
-				fx = pseudo_delt_filter(xx, len);
-				fz = pseudo_delt_filter(zz, len);
-
-				fxx = pseudo_delt_filter_diff(xx, len);
-				fzz = pseudo_delt_filter_diff(zz, len);
-			}
-			else {
-				fx = 0.0;
-				fz = 0.0;
-
-				fxx = 0.0;
-				fzz = 0.0;
-			}
-
-			Cf1[j] = fxx*fz;
-			Cf2[j] = fx*fzz;
-		}
-
-		dx[0] = node_array[id[n1]][0];
-		dz[0] = node_array[id[n1]][1];
-
-		dx[1] = node_array[id[n2]][0];
-		dz[1] = node_array[id[n2]][1];
-
-		dx[2] = node_array[id[n3]][0];
-		dz[2] = node_array[id[n3]][1];
-
-		dx[3] = node_array[id[n4]][0];
-		dz[3] = node_array[id[n4]][1];
-
-		local_mass(num, dx, dz, W, P, B);
-
-		for(j1 = 0; j1 < num; j1++)
-		{
-			for(j2 = 0; j2 < num; j2++)
-			{
-				in1 = j1*num + j2;
-				in2 = node1_total[id[in1]] - 1;
-
-				Loadx[in2] += B[j1][j2]*Cf1[in1]*mon;
-				Loadz[in2] += B[j1][j2]*Cf2[in1]*mon;
-			}
-		}
-	}
-
-	free(W);   free(P);  free(Cf1);
-	free(dx);  free(dz); free(Cf2);
-	Freedouble2(num, B);
-}
-
-void Loadf_sem_adj(short num, long elem_num, double len, double Sx, double Sz, double **node_array, long *node1_total, long **Elem_array, long *Elem1_count,
-	float *Loadx, float *Loadz, double **Tensor)
-{
-	long i, j, i1, j1, j2, n1, n2, n3, n4, nn, N2, id1, id2, id3, id4, id[100];
-	double xx, zz, fx, fz, coeff, DD, rr, rr_sem, ss[100], par_ss[100], cf1[200], cf2[200], mm[2][2];
-	double *W, *P, *dx, *dz, **B;
-
-
-	N2 = num * num;
-
-	W = Arraydouble1(num);
-	P = Arraydouble1(num);
-	dx = Arraydouble1(4);
-	dz = Arraydouble1(4);
-	B = Arraydouble2(num, num);
-
-	Weight(num - 1, W);
-	Position(num - 1, P);
-
-
-	for (i = 0; i < 2; i++)
-	{
-		for (j = 0; j < 2; j++)
-		{
-			mm[i][j] = Tensor[i][j];
-			if (mm[i][j] != 0.0)
-			{
-				mm[i][j] = -1.0;
-			}
-		}
-	}
-
-	rr_sem = 2*len;
-	
-	n1 = 0;
-	n2 = num*(num - 1);
-	n3 = num*num - 1;
-	n4 = num - 1;
-
-	len = len / (num+1);
-
-	for(i = 0; i < elem_num; i++)
-	{
-		i1 = Elem1_count[i] - 1;
-
-		for(j = 0; j < N2; j++)
-		{
-			id[j] = Elem_array[i1][j] - 1;
-
-			xx = node_array[id[j]][0] - Sx;
-			zz = node_array[id[j]][1] - Sz;
-
-			// fx = pseudo_delt_filter(xx, len);
-			// fz = pseudo_delt_filter(zz, len);
-			fx = pseudo_delt_h4(xx, len);
-			fz = pseudo_delt_h4(zz, len);
-
-			cf1[j] = fx*fz;
-
-//			fx = pseudo_delt_h4(xx, len);
-//			fz = pseudo_delt_h4(zz, len);
-
-			cf2[j] = fx*fz;
-		}
-
-		dx[0] = node_array[id[n1]][0];
-		dz[0] = node_array[id[n1]][1];
-
-		dx[1] = node_array[id[n2]][0];
-		dz[1] = node_array[id[n2]][1];
-
-		dx[2] = node_array[id[n3]][0];
-		dz[2] = node_array[id[n3]][1];
-
-		dx[3] = node_array[id[n4]][0];
-		dz[3] = node_array[id[n4]][1];
-
-		local_mass(num, dx, dz, W, P, B);
-
-		for(j1 = 0; j1 < num; j1++)
-		{
-			for(j2 = 0; j2 < num; j2++)
-			{
-				id1 = j1*num + j2;
-				id2 = node1_total[id[id1]] - 1;
-
-				Loadx[id2] += -1.0*B[j1][j2]*(cf1[id1]*mm[0][0] + cf2[id1]*mm[0][1]);
-				Loadz[id2] += -1.0*B[j1][j2]*(cf1[id1]*mm[1][0] + cf2[id1]*mm[1][1]);
-			}
-		}
-	}
-
-	free(W);   free(P);
-	free(dx);  free(dz);
-
-	Freedouble2(num, B);
-}
-
-
-void Loadf_sem_adj1(short num, long elem_num, double len, double Sx, double Sz, double **node_array, long *node1_total, long **Elem_array, long *Elem1_count,
-	float *Loadx, float *Loadz, double **Tensor)
-{
-	long i, j, i1, j1, j2, nn, n1, n2, n3, n4, N2, in1, in2, id1, id2, id3, id4, id[100];
-	double xx, zz, fx, fz, fxx, fzz, coeff, mon, rr, rr_sx, rr_sz, rr_sem, tmp_sx, tmp_sz, DD, ss[100], par_ss[100];
-	double *W, *P, *dx, *dz, *Cf1, *Cf2, **B;
-
-	mon = 1.0e+0;
-	N2 = num * num;
-
-	W = Arraydouble1(num);
-	P = Arraydouble1(num);
-	dx = Arraydouble1(4);
-	dz = Arraydouble1(4);
-	Cf1 = Arraydouble1(N2);
-	Cf2 = Arraydouble1(N2);
-	B = Arraydouble2(num, num);
-
-	Weight(num - 1, W);
-
-	Position(num - 1, P);
-
-	n1 = 0;
-	n2 = num*(num - 1);
-	n3 = num*num - 1;
-	n4 = num - 1;
-
-	rr_sem = 2 * len;
-	len = len / 4.0;
-
-	for(i = 0; i < elem_num; i++) {
-		i1 = Elem1_count[i] - 1;
-
-		for(j = 0; j < N2; j++) {
-			id[j] = Elem_array[i1][j] - 1;
-
-			xx = node_array[id[j]][0] - Sx;
-			zz = node_array[id[j]][1] - Sz;
-
-			if (fabs(xx) <= 10.0*len && fabs(zz) <= 10.0*len) {
-				fx = pseudo_delt_filter(xx, len);
-				fz = pseudo_delt_filter(zz, len);
-
-				fxx = pseudo_delt_filter_diff(xx, len);
-				fzz = pseudo_delt_filter_diff(zz, len);
-			}
-			else {
-				fx = 0.0;
-				fz = 0.0;
-				
-				fxx = 0.0;
-				fzz = 0.0;
-			}
-
-			Cf1[j] = fxx*fz;
-			Cf2[j] = fx*fzz;
-		}
-
-		dx[0] = node_array[id[n1]][0];
-		dz[0] = node_array[id[n1]][1];
-
-		dx[1] = node_array[id[n2]][0];
-		dz[1] = node_array[id[n2]][1];
-
-		dx[2] = node_array[id[n3]][0];
-		dz[2] = node_array[id[n3]][1];
-
-		dx[3] = node_array[id[n4]][0];
-		dz[3] = node_array[id[n4]][1];
-
-		local_mass(num, dx, dz, W, P, B);
-
-		for(j1 = 0; j1 < num; j1++)
-		{
-			for(j2 = 0; j2 < num; j2++)
-			{
-				in1 = j1*num + j2;
-				in2 = node1_total[id[in1]] - 1;
-
-				Loadx[in2] += B[j1][j2]*Cf1[in1]*mon;
-				Loadz[in2] += B[j1][j2]*Cf2[in1]*mon;
-			}
-		}
-	}
-
-	free(W);   free(P);  free(Cf1);
-	free(dx);  free(dz); free(Cf2);
-	Freedouble2(num, B);
-}
 //////////////////////////////////////////////////////////////////////////////////////////
 /////////////////////////////////Find position////////////////////////////////////////////
 void Find_local_position(short num,short nn,long elem_num,double dlen,double Sx,double Sz,long *Elem1_count,
@@ -1046,7 +831,7 @@ void Find_local_position(short num,short nn,long elem_num,double dlen,double Sx,
 	double xx,yy,zz,ax,ay,az,a1,a2,a3,a4,a5,a6,a7,a8,tmp0,tmp,*P1,Dis;
 	double x1,x2,x3,x4,x5,x6,x7,x8,y1,y2,y3,y4,y5,y6,y7,y8,z1,z2,z3,z4,z5,z6,z7,z8,px,py,pz;
 
-	Dis=10.0*dlen;
+	Dis=2.0*dlen;
 	nn1=20*nn-1;						//199将每个元素分成小元素用于计算
 
 	N3=num*num*num;
@@ -1057,7 +842,7 @@ void Find_local_position(short num,short nn,long elem_num,double dlen,double Sx,
 	Cin[1]=num*(num-1);
 	Cin[2]=num*num-1;
 	Cin[3]=num-1;
-
+	
 	for(i=0;i<nn1;i++)
 	{
 		P1[i]=-1.0+2.0/(nn1-1)*i;
@@ -1115,6 +900,7 @@ void Find_local_position(short num,short nn,long elem_num,double dlen,double Sx,
 						*lx=px;
 						*lz=pz;
 						tmp0=tmp;
+						//printf("%f,%f,%f,%f,%f,%f,%f,%f\n",x1,z1,x2,z2,x3,z3,x4,z4);
 					}
 				}
 			}
@@ -1405,6 +1191,42 @@ double pseudo_delt_diff(double x, double dx)
 	return ff;
 }
 
+void read_source_filter(const char *path, SourceFilter *filter)
+{
+    FILE *fp = fopen(path, "r");
+    if (!fp) { perror(path); exit(EXIT_FAILURE); }
+    double x, v;
+    int count;
+    size_t capacity = 0;
+    *filter = (SourceFilter){0};
+    while ((count = fscanf(fp, "%lf %lf", &x, &v)) == 2 && isfinite(x) && isfinite(v)) {
+        if (filter->count == capacity) {
+            if (capacity > SIZE_MAX/sizeof *filter->data/2) {
+                fprintf(stderr, "%s: filter is too large\n", path); exit(EXIT_FAILURE);
+            }
+            capacity = capacity ? 2*capacity : 256;
+            void *p = realloc(filter->data, capacity*sizeof *filter->data);
+            if (!p) { perror(path); exit(EXIT_FAILURE); }
+            filter->data = p;
+        }
+        filter->data[filter->count][0] = x;
+        filter->data[filter->count++][1] = v;
+    }
+    if (count != EOF || ferror(fp) || !filter->count) {
+        fprintf(stderr, "%s: expected finite x value pairs\n", path);
+        exit(EXIT_FAILURE);
+    }
+    fclose(fp);
+}
+
+static double sample_filter(double x, double dx, const SourceFilter *filter)
+{
+    const double xx = x/dx, dd = 10.0/filter->count + 1e-10;
+    for (size_t i = 0; i < filter->count; i++)
+        if (fabs(xx-filter->data[i][0]) < dd) return filter->data[i][1]/dx;
+    return 0.;
+}
+
 double pseudo_delt_h4(double x, double dx)
 {
 	double x1, x2, xx, ff;
@@ -1431,136 +1253,40 @@ double pseudo_delt_h4(double x, double dx)
 	return ff;
 }
 
-double pseudo_delt_filter(double x, double dx)
+/* Read strictly ordered time/value pairs; no fixed number of samples. */
+static int next_source_sample(FILE *fp, const char *path, double *time, double *value)
 {
-	int i, count1, flgi;
-	
-	char flnm1[100];
-	
-	double dd, rr, xx, ff, pi, **delta;
-
-	sprintf(flnm1, "../Input/delta.txt");
-
-	count1 = count_file(flnm1);
-
-	delta = Arraydouble2(count1, 2);
-
-	rdfile(flnm1, count1, 2, delta);
-	
-	xx = x / dx;
-
-	dd = 10.0 / count1 + 1.0e-10;
-	
-	flgi = 0;
-	for(i = 0; i < count1; i++)
-	{
-		rr = fabs(xx - delta[i][0]);
-
-		if(rr < dd)
-		{
-			ff = delta[i][1];
-			flgi = 1;
-			break;
-		}
-	}
-	
-	if(flgi == 0)
-	{
-		ff = 0.0;
-	}
-	
-	ff = ff / dx;
-	
-	Freedouble2(count1, delta);
-	return ff;
+    double t, a;
+    int count = fscanf(fp, "%lf %lf", &t, &a);
+    if (count == EOF && feof(fp) && !ferror(fp)) return 0;
+    if (count != 2 || !isfinite(t) || !isfinite(a) || t <= *time) {
+        fprintf(stderr, "%s: expected finite time/value pairs in strictly increasing time order\n", path);
+        exit(EXIT_FAILURE);
+    }
+    *time = t;
+    *value = a;
+    return 1;
 }
 
-double pseudo_delt_filter_diff(double x, double dx)
+void Get_Ricker(const char *path, long Nt0, double dt0, double *Ri)
 {
-	int i, count1, flgi;
-	
-	char flnm1[100];
-	
-	double dd, rr, xx, ff, pi, **delta;
-
-	sprintf(flnm1, "../Input/delta_diff.txt");
-
-	count1 = count_file(flnm1);
-
-	delta = Arraydouble2(count1, 2);
-
-	rdfile(flnm1, count1, 2, delta);
-	
-	xx = x / dx;
-
-	dd = 10.0 / count1 + 1.0e-10;
-	
-	flgi = 0;
-	for(i = 0; i < count1; i++)
-	{
-		rr = fabs(xx - delta[i][0]);
-
-		if(rr < dd)
-		{
-			ff = delta[i][1];
-			flgi = 1;
-			break;
-		}
-	}
-	
-	if(flgi == 0)
-	{
-		ff = 0.0;
-	}
-	
-	ff = ff / (dx*dx);
-	
-	Freedouble2(count1, delta);
-	return ff;
-}
-
-void Get_Ricker(int Ni, int Nt0, double dt0, double *Ri)
-{
-	int i, j, Nt, flgi1;
-	char file1[100];
-	double t, rr, **ri;
-
-	sprintf(file1, "../Input/st_function");
-
-	Nt = 50000;
-
-	ri = Arraydouble2(Nt, 2);
-
-	rdfile(file1, Nt, 2, ri);
-
-	for (i = 0; i < Nt0; i++)
-	{
-		Ri[i] = 0.0;
-	}
-
-	for (i = 0; i < Nt0; i++)
-	{
-		t = i*dt0;
-		flgi1 = 0;
-
-		for (j = 0; j < Nt; j++)
-		{
-			rr = fabs(ri[j][0] - t);
-
-			if (rr <= dt0)
-			{
-				flgi1 = 1;
-				break;
-			}
-		}
-
-		if (flgi1 == 1)
-		{
-			Ri[i] = ri[j][1];
-		}
-		else
-		{
-			Ri[i] = 0.0;
-		}
-	}
+    double sample_time = -INFINITY, sample_value = 0.;
+    FILE *fp = fopen(path, "r");
+    if (!fp) {
+        perror(path);
+        exit(EXIT_FAILURE);
+    }
+    int available = next_source_sample(fp, path, &sample_time, &sample_value);
+    if (!available) {
+        fprintf(stderr, "%s: empty source time function\n", path);
+        exit(EXIT_FAILURE);
+    }
+    for (long i = 0; i < Nt0; i++) {
+        double t = i*dt0;
+        while (available && sample_time < t && fabs(sample_time-t) > dt0)
+            available = next_source_sample(fp, path, &sample_time, &sample_value);
+        Ri[i] = available && fabs(sample_time-t) <= dt0 ? sample_value : 0.;
+    }
+    while (available) available = next_source_sample(fp, path, &sample_time, &sample_value);
+    fclose(fp);
 }

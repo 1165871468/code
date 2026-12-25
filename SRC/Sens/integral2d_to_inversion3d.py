@@ -14,7 +14,7 @@ from spherical_profiles import scatter, stencil
 
 CONFIG_FILE = Path("../../Input/parameters_inversion3d.config")
 ERROR_FILE = Path("../../Output/Error/Error.txt")
-LINE_FILE = Path("../../Output/Model/profile2d/line.txt")
+LINE_FILE = Path("../../Output/Model/Profile2d/line.txt")
 SMOOTH_TEMPLATE = "../../Output/Kernel/Kernel_soomth_s{ns}_r{nr}.dat"
 INTEGRAL_2D_TEMPLATE = "../../Output/Kernel/Kernel_integral2d_s{ns}_r{nr}.dat"
 PROFILE_3D_TEMPLATE = "../../Output/Kernel/Kernel_profile3d_s{ns}_r{nr}.dat"

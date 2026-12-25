@@ -1,13 +1,5 @@
-#!/bin/bash
-
-#make clean
+#!/usr/bin/env bash
+set -e
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 make
-
-mv Update ../
-
-cd ../
-
-./Update
-
-
-
+cp Update ../Update

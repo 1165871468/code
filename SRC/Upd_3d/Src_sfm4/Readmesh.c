@@ -1,25 +1,26 @@
+#include <limits.h>
 #include<stdio.h>
 #include<stdlib.h>
-#include<string.h>
 #include<math.h>
 #include "Readmesh.h"
 
 ////////////////////////////////read nodes and triangles///////////////////读取节点数量
 void Mesh(long *node,long *elem,char *mesh)
 {
-	char *ff1, A[100]={"kkkkkk"},FF[100];
-	FILE *fp;				//linux命令显示文件类型
 	long i=0,j=0;
-	int ff2, flag=0;
+	char A[100]={"kkkkkk"}, *cf;
+	FILE *fp;				//linux命令显示文件类型
+
 	
-	// sprintf(FF, "../Output/Mesh/%s", mesh);
+    fp = fopen(mesh, "r");
 
-	if((fp=fopen(mesh,  "r")) == NULL) {
-		printf("cannot opent Mesh file %s\n", mesh); exit(0);
-	}
+    if (!fp) { perror(mesh); exit(EXIT_FAILURE); }
+	if (fgets(A, 100, fp) == NULL) exit(EXIT_FAILURE);
 
-	ff1 = fgets(A,100,fp);				//读入一行
-	ff2 = fscanf(fp,"%ld%ld\n",&i,&j);			//指定参数的分割格式 用，分开
+	if (fscanf(fp,"%ld%ld",&i,&j) != 2 || i < 1 || j < 4) {
+        fprintf(stderr, "%s: invalid mesh dimensions\n", mesh);
+        exit(EXIT_FAILURE);
+    }			//指定参数的分割格式 用，分开
 	fclose(fp);
 	*node=j;
 	*elem=i;
@@ -28,33 +29,50 @@ void Mesh(long *node,long *elem,char *mesh)
 ////////////////////////////////获取网格参数////////////////////////////////////////////	
 void Get_par(long node,long Elem,double **node_array,long **Elem_array,short *Elem_par,char *mesh)
 {
-	char *ff1, A[60]={"kkkkkk"},FF[100];
+	char A[60]={"kkkkkk"};
 	FILE *fp;
-	int ff2, itmp6;
+	int itmp6;
 	long itmp1,itmp2,itmp3,itmp4,itmp5,i;
 	double ftmp1,ftmp2;
 
-	sprintf(FF, "%s", mesh);
-
-	if((fp = fopen(FF,"r")) == NULL)
-	{
-		printf("Cannot opent this file: %s\n", FF); exit(0);
-	}
-	ff1 = fgets(A,59,fp);
-	ff1 = fgets(A,59,fp);
-	ff1 = fgets(A,59,fp);
+    fp = fopen(mesh, "r");
+    if (!fp) { perror(mesh); exit(EXIT_FAILURE); }
+	if (fgets(A,59,fp) == NULL) exit(EXIT_FAILURE);
+	if (fgets(A,59,fp) == NULL) exit(EXIT_FAILURE);
+	if (fgets(A,59,fp) == NULL) exit(EXIT_FAILURE);
 	for(i=0;i<node;i++)
 	{
-		ff2 = fscanf(fp,"%ld %lf %lf",&itmp1,&ftmp1,&ftmp2);
-		node_array[i][0]=(float)ftmp1;
-		node_array[i][1]=(float)ftmp2;
+		if (fscanf(fp,"%ld %lf %lf",&itmp1,&ftmp1,&ftmp2) != 3 ||
+            !isfinite(ftmp1) || !isfinite(ftmp2)) {
+            fprintf(stderr, "%s: invalid node row %ld\n", mesh, i+1);
+            exit(EXIT_FAILURE);
+        }
+		node_array[i][0]=ftmp1;
+		node_array[i][1]=ftmp2;
 	}
-	ff1 = fgets(A,59,fp);
-	ff1 = fgets(A,59,fp);
-	ff1 = fgets(A,59,fp);
+	if (fgets(A,59,fp) == NULL) exit(EXIT_FAILURE);
+	if (fgets(A,59,fp) == NULL) exit(EXIT_FAILURE);
+	if (fgets(A,59,fp) == NULL) exit(EXIT_FAILURE);
 	for(i=0;i<Elem;i++)
 	{
-		ff2 = fscanf(fp,"%ld %ld %ld %ld %ld %d",&itmp1,&itmp2,&itmp3,&itmp4,&itmp5,&itmp6);
+		if (fscanf(fp,"%ld %ld %ld %ld %ld %d",&itmp1,&itmp2,&itmp3,&itmp4,&itmp5,&itmp6) != 6 ||
+            itmp2 < 1 || itmp2 > node || itmp3 < 1 || itmp3 > node ||
+            itmp4 < 1 || itmp4 > node || itmp5 < 1 || itmp5 > node ||
+            itmp6 < 1 || itmp6 > SHRT_MAX) {
+            fprintf(stderr, "%s: invalid element row %ld\n", mesh, i+1);
+            exit(EXIT_FAILURE);
+        }
+
+//		Elem_array[i][0]=itmp2;
+//		Elem_array[i][1]=itmp3;
+//		Elem_array[i][2]=itmp4;
+//		Elem_array[i][3]=itmp5;
+		
+//		Elem_array[i][0]=itmp3;
+//		Elem_array[i][1]=itmp4;
+//		Elem_array[i][2]=itmp5;
+//		Elem_array[i][3]=itmp2;
+
 		Elem_array[i][0]=itmp2;
 		Elem_array[i][1]=itmp3;
 		Elem_array[i][2]=itmp4;
@@ -81,6 +99,7 @@ void Count(long node,long Elem,long **Elem_array,short int *Count_array,short *n
 		Count_array[i2]++;
 		Count_array[i3]++;
 		Count_array[i4]++;
+//	printf("%d\n",Count_array[i1]);	
 	}
 	for(i=0;i<node;i++)
 	{
@@ -135,9 +154,11 @@ void Count_edge(long node,long elem,short int max,long **Elem_array,long *Edge,l
 		for(j=Iedge[i];j<Iedge[i+1];j++)
 			if(Jedge[j]<0)
 				count++;
-		Edge[i]=count;
+		Edge[i]=count;				//不是边的那些可能性
+//	printf("%d,%d\n",Iedge[i],Edge[i]);
 	}
-	*edge_num=Iedge[node]-count;
+	*edge_num=Iedge[node]-count;//最后count=70774
+//	printf("%d\n",edge_num);	
 }
 ////////////////////////////////////////////////////////////////////////////////////////
 void Edge_assemble(long n1,long n2,int max,long *Jtmp,long *Istiff,long *Jstiff)
@@ -384,10 +405,6 @@ void Elem_computation(short Pflag,long elem,short *Elem_par,long *Elem1_count)
 			Elem1_count[count]=i+1;				//记录不在pml层中的元素编号
 			count++;
 		}
-//		else
-//		{
-//			printf("pml %10d %10d\n", i, Elem1_count[i]);
-//		}
 	}
 }
 

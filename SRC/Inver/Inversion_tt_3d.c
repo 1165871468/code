@@ -210,13 +210,13 @@ void Model_update(int step, int col, double *deltaX, double *velc)
     FILE *fp_result, *fp_forward, *fp_update, *fp_perturb;
 
     snprintf(input_inversion_name, sizeof input_inversion_name,
-        "../Output/Model/Inver/vel_ini3d.txt");
+        "../Output/Model/Inversion/vel_ini3d.txt");
     snprintf(input_forward_name, sizeof input_forward_name,
-            "../Output/Model/Forver/vel3d.txt");
+            "../Output/Model/Forward/vel3d.txt");
     snprintf(output_inversion_name, sizeof output_inversion_name,
-            "../Output/Model/Inver/vel3d.txt");
+            "../Output/Model/Inversion/vel3d.txt");
     snprintf(output_forward_name, sizeof output_forward_name,
-            "../Output/Model/Forver/vel3d.txt");
+            "../Output/Model/Forward/vel3d.txt");
     snprintf(output_result_name, sizeof output_result_name,
         "../Output/Result/vel3d%d.txt", step);
     snprintf(output_perturb_name, sizeof output_perturb_name,
@@ -737,7 +737,7 @@ void Collect_matrix(int step, int Ns, int Nr, int row, int col, double *data, do
     char  file_sen[100],  file_error[100], cf[250];
     FILE *fp1, *fp2;
 
-    sprintf( file_sen, "../Output/Model/Inver/Sensitivity_in_tt.dat");
+    sprintf( file_sen, "../Output/Model/Inversion/Sensitivity_in_tt.dat");
     sprintf( file_error, "../Output/Error/Error.txt");
 
     count1 = Count_file( file_sen);
@@ -974,7 +974,7 @@ void Initial_velocity0(int col, double *velc)
     double tt1, tt2, tt3, tt4, tt5, tt6;
     FILE *fp1;
 
-    sprintf(flnm1, "../Output/Model/Inver/vel_ini3d.txt");
+    sprintf(flnm1, "../Output/Model/Inversion/vel_ini3d.txt");
     
     if ((fp1 = fopen(flnm1, "r")) == NULL) {
         printf("Can not open this file -- %s -- Initial_velocity\n", flnm1); exit(1);
@@ -996,7 +996,7 @@ void Initial_velocity1(int col, double *velc)
     double tt1, tt2, tt3, tt4, tt5, tt6;
     FILE *fp1;
 
-    sprintf(flnm1, "../Output/Model/Inver/vel3d.txt");
+    sprintf(flnm1, "../Output/Model/Inversion/vel3d.txt");
     if ((fp1 = fopen(flnm1, "r")) == NULL) {
         printf("Can not open this file -- %s -- Initial_velocity1\n", flnm1); exit(1);
     }

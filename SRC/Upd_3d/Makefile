@@ -1,14 +1,17 @@
-fc=mpicc
-CFLAGS = -O3
-LDFLAGS = -lm
+fc = mpicc
+CFLAGS ?= -O3
 
+.PHONY: all clean FORCE
 all: Update
 
-Update: File.o Kernel.o Meshcount.o Matrix.o Readmesh.o Rfile.o SEM2D.o Solve.o SourceTime.o Python.o
-	$(fc) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+Update: UpdateMpi.c Src_sfm4/SFM2D
+	$(fc) $(CFLAGS) $(LDFLAGS) -o $@ $< $(LDLIBS)
 
-%.o: %.c
-	$(fc) -c $(CFLAGS) $< -o $@
+Src_sfm4/SFM2D: FORCE
+	$(MAKE) -C Src_sfm4
 
 clean:
-	rm -f *.o Update
+	$(RM) Update *.o libfdm.a
+	$(MAKE) -C Src_sfm4 clean
+
+FORCE:

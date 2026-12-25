@@ -9,8 +9,8 @@ from read_file import read_inversion_config3d
 CONFIG_FILE = Path("../../Input/parameters_inversion3d.config")
 ERROR_FILE = Path("../../Output/Error/Error.txt")
 KERNEL_TEMPLATE = "../../Output/Kernel/Kernel_inversion3d_s{ns}_r{nr}.dat"
-SENSITIVITY_IN_FILE = Path("../../Output/Model/Inver/Sensitivity_in_tt.dat")
-SENSITIVITY_SUM_FILE = Path("../../Output/Model/Inver/Sensitivity_sum_tt.dat")
+SENSITIVITY_IN_FILE = Path("../../Output/Model/Inversion/Sensitivity_in_tt.dat")
+SENSITIVITY_SUM_FILE = Path("../../Output/Model/Inversion/Sensitivity_sum_tt.dat")
 OUTPUT_FMT = "%.15e"
 
 

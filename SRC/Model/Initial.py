@@ -8,8 +8,8 @@ from read_file import read_inversion_config3d
 
 # 输入和输出路径
 CONFIG_FILE = Path('../../Input/parameters_inversion3d.config')
-FORWARD_DIR = Path('../../Output/Model/Forver')
-INVERSION_DIR = Path('../../Output/Model/Inver')
+FORWARD_DIR = Path('../../Output/Model/Forward')
+INVERSION_DIR = Path('../../Output/Model/Inversion')
 BATCH_SIZE = 10000
 OUTPUT_FORMAT = '%.15e'  # 列之间显式留空格, 防止大数值粘连
 
