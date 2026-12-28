@@ -1,8 +1,9 @@
-"""从六列球坐标速度模型初始化正演网格和反演网格。"""
+"""生成共用震源时间函数，并从六列球坐标速度模型初始化正演和反演网格。"""
 import shutil
 import numpy as np
 import time
 from pathlib import Path
+import generate_pulse
 from spherical_profiles import read_grid, sample, stencil
 from read_file import read_inversion_config3d
 
@@ -78,7 +79,7 @@ def initialize(config_file, forward_dir, inversion_dir, batch_size=BATCH_SIZE):
     shutil.copyfile(source, forward_dir / File_vel3d)
     shutil.copyfile(inversion_dir / File_ini3d, inversion_dir / File_vel3d)
     count = config.nx_inv * config.ny_inv * config.nz_inv
-    print('\n--------------------------------')
+
     print(f'Done: forward model nodes = {len(model)}, inversion nodes = {count}')
     print(f'Inversion grid: {config.nx_inv} x {config.ny_inv} x {config.nz_inv}')
     print(f'Forward output: {forward_dir.resolve()}')
@@ -88,4 +89,10 @@ def initialize(config_file, forward_dir, inversion_dir, batch_size=BATCH_SIZE):
 
 
 if __name__ == '__main__':
+    dt, frequency = generate_pulse.main()
+
+    print('\n--------------------------------')
+    print(f'Dominant frequency: {frequency} Hz')
+    print(f'Forward simulation time step: {dt} s')
+    print(f'Initial forward model file: {File_ini3d}')
     initialize(CONFIG_FILE, FORWARD_DIR, INVERSION_DIR)

@@ -609,16 +609,15 @@ void Loadf_fdm2(int Nxw, int Nzw, double Sx, double Sz, double Dx, double Dz, fl
 			xx = FDM_array_x[i][j] - Sx;
 			zz = FDM_array_z[i][j] - Sz;
 
-			// fx = pseudo_delt_h4(xx,  dx);
-			// fz = pseudo_delt_h4(zz,  dx);
 
-			fx = sample_filter(xx, dx, filter);
-			fz = sample_filter(zz, Dz, filter);
-
+			// fx = sample_filter(xx, dx, filter);
+			// fz = sample_filter(zz, Dz, filter);
+			fx = pseudo_delt_h4(xx,  dx);
+			fz = pseudo_delt_h4(zz,  dx);
 			
 			
 			Sx_fdm[i][j] = 0.0;
-			Sz_fdm[i][j] = fx*fz;
+			Sz_fdm[i][j] = -1.0*fx*fz;
 		}
 	}
 }
@@ -744,7 +743,7 @@ void Loadf_sem2(short num, long elem_num, double len, double Sx, double Sz, doub
 	float *Loadx, float *Loadz, double **Tensor, const SourceFilter *filter)
 {
 	long i, j, i1, j1, j2, n1, n2, n3, n4, nn, N2, id1, id2, id3, id4, id[100];
-	double xx, zz, fx, fz, coeff, DD, rr, rr_sem, rr_sx, rr_sz, tmp_sx, tmp_sz, ss[100], par_ss[100], cf1[200], cf2[200];
+	double xx, zz, fx, fz, coeff, DD, rr, rr_sx, rr_sz, tmp_sx, tmp_sz, ss[100], par_ss[100], cf1[200], cf2[200];
 	double *W, *P, *dx, *dz, **B;
 
 	N2 = num * num;
@@ -758,7 +757,6 @@ void Loadf_sem2(short num, long elem_num, double len, double Sx, double Sz, doub
 	Weight(num - 1, W);
 	Position(num - 1, P);
 
-	rr_sem = 2 * len;
 	
 	n1 = 0;
 	n2 = num*(num - 1);
@@ -778,11 +776,10 @@ void Loadf_sem2(short num, long elem_num, double len, double Sx, double Sz, doub
 			xx = node_array[id[j]][0] - Sx;
 			zz = node_array[id[j]][1] - Sz;
 
-//			fx = pseudo_delt_h4(xx, len);
-//			fz = pseudo_delt_h4(zz, len);
-
-			fx = sample_filter(xx, len, filter);
-			fz = sample_filter(zz, len, filter);
+			// fx = sample_filter(xx, len, filter);
+			// fz = sample_filter(zz, len, filter);
+			fx = pseudo_delt_h4(xx, len);
+			fz = pseudo_delt_h4(zz, len);
 
 			cf1[j] = fx*fz;
 			cf2[j] = fx*fz;
@@ -1224,7 +1221,7 @@ static double sample_filter(double x, double dx, const SourceFilter *filter)
     const double xx = x/dx, dd = 10.0/filter->count + 1e-10;
     for (size_t i = 0; i < filter->count; i++)
         if (fabs(xx-filter->data[i][0]) < dd) return filter->data[i][1]/dx;
-    return 0.;
+    return 0.0;
 }
 
 double pseudo_delt_h4(double x, double dx)
@@ -1276,11 +1273,28 @@ void Get_Ricker(const char *path, long Nt0, double dt0, double *Ri)
         perror(path);
         exit(EXIT_FAILURE);
     }
+
+    /* The shared forward pulse starts at zero and uses the solver time step. */
+    if (getenv("SFM_PULSE_ON_GRID") != NULL) {
+        for (long i = 0; i < Nt0; i++) {
+            if (!next_source_sample(fp, path, &sample_time, &sample_value) ||
+                fabs(sample_time - i*dt0) > 1.e-8*dt0) {
+                fprintf(stderr, "%s: missing or misaligned sample %ld (expected %.17g s); regenerate pulse.txt\n",
+                        path, i, i*dt0);
+                exit(EXIT_FAILURE);
+            }
+            Ri[i] = sample_value;
+        }
+        fclose(fp);
+        return;
+    }
+
     int available = next_source_sample(fp, path, &sample_time, &sample_value);
     if (!available) {
         fprintf(stderr, "%s: empty source time function\n", path);
         exit(EXIT_FAILURE);
     }
+
     for (long i = 0; i < Nt0; i++) {
         double t = i*dt0;
         while (available && sample_time < t && fabs(sample_time-t) > dt0)

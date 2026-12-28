@@ -6,18 +6,19 @@ import sys
 import numpy as np
 from scipy.signal import correlate, correlation_lags
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Model"))
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "SRC" / "Model"))
 from read_file import read_inversion_config3d
 
 # ===================== 参数 =====================
-CONFIG_FILE = Path("../../Input/parameters_inversion3d.config")
+CONFIG_FILE = ROOT / "Input/parameters_inversion3d.config"
 
-ARRIVAL_FILE = Path("../../Input/arrival_p.txt")
-OBS_ROOT = Path("../../Obs/Receivers_obs")
-SYN_ROOT = Path("../../Output/Receivers_syn")
+ARRIVAL_FILE = ROOT / "Input/arrival_p.txt"
+OBS_ROOT = ROOT / "Obs/Receivers_obs"
+SYN_ROOT = ROOT / "Output/Receivers_syn"
 
-ERROR_FILE = Path("../../Output/Error/Error.txt")
-SHIFT_FILE = Path("../../Output/Error/Error_1.txt")
+ERROR_FILE = ROOT / "Output/Error/Error.txt"
+SHIFT_FILE = ROOT / "Output/Error/Error_1.txt"
 # ===============================================
 
 
@@ -196,8 +197,14 @@ def main():
     print(
         f"total={arrival_data.shape[0]} "
         f"processed={processed_count} "
-        f"accepted={accepted_count}"
+        f"accepted={accepted_count}",
+        flush=True,
     )
+    if accepted_count == 0 or ERROR_FILE.stat().st_size == 0:
+        raise SystemExit(
+            f"time_diff_tt.py: {ERROR_FILE} 为空，无有效走时记录，停止反演。"
+            f"请检查波形、时间窗及互相关阈值（CC >= {cc_threshold:g}）。"
+        )
 
 
 if __name__ == "__main__":

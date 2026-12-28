@@ -52,14 +52,14 @@ int main(int argc, char *argv[])
 	//////////////////////////////////////////////////////////////
 	
 	//////////////////////////////////////////////////////////////
-    printf("Model: width=%g m, depth=%g m, interface=%g m; exchange [%g, %g] m\n",
-           X, cfg.depth, Z, Z-cfg.fdm.exchange_rows*cfg.fdm.dz, Z);
-    printf("FDM: order=%d, Nx=%d, Nz=%d, dx=%g, dz=%g, PML=%d, exchange=%d rows\n",
-           cfg.fdm.stencil_order, cfg.fdm.nx, cfg.fdm.nz, cfg.fdm.dx, cfg.fdm.dz,
-           cfg.fdm.pml_layers, cfg.fdm.exchange_rows);
+    // printf("Model: width=%g m, depth=%g m, interface=%g m; exchange [%g, %g] m\n",
+    //       X, cfg.depth, Z, Z-cfg.fdm.exchange_rows*cfg.fdm.dz, Z);
+    //printf("FDM: order=%d, Nx=%d, Nz=%d, dx=%g, dz=%g, PML=%d, exchange=%d rows\n",
+    //       cfg.fdm.stencil_order, cfg.fdm.nx, cfg.fdm.nz, cfg.fdm.dx, cfg.fdm.dz,
+    //       cfg.fdm.pml_layers, cfg.fdm.exchange_rows);
 	//////////////////////////////////////////////////////////////
 
-	printf("Reading medium file: %s\n", cfg.medium_file); sleep(1000);
+	// printf("Reading medium file: %s\n", cfg.medium_file); sleep(1000);
 
     read_medium(cfg.medium_file, X, cfg.depth, &model);
     read_source_filter(cfg.delta_file, &filter);
@@ -76,9 +76,9 @@ int main(int argc, char *argv[])
 	elem=0;
 	n1=0;
 
-	printf("going to count the number of points and elements\n");
+	// printf("going to count the number of points and elements\n");
 	Mesh(&node,&elem,cfg.mesh_file);
-	printf("Finished\n\n");
+	// printf("Finished\n\n");
 
 	node_arrayt=Arraydouble2(node,2);
 	Elem_array=Arraylong2(elem,N*N);
@@ -268,7 +268,7 @@ int main(int argc, char *argv[])
 
 	for(i=0;i<Nr_s;i++)
 	{
-		printf("Calcualting Soure%ld\n\n",i+1);
+		// printf("Calcualting Soure%ld\n\n",i+1);
 
 		Update(ndiv,elem,len,N,nstep,nsnap,sflag,Nr,Nt,node_num,elem_num,pnode_num,pelem_num,node_add,cnode_num,bnode_num,X,Z,Sour[i][0],Sour[i][1],
 			dt,R0,Vp,Layx,Layz,Rii,Elem1_count,Elem2_count,node1_total,node1_array,node2_total,node2_array,node3_total,node3_array,node4_array,Elem_array,node_array,
@@ -280,6 +280,6 @@ int main(int argc, char *argv[])
 	finish=clock();
 	duration=(double)(finish-start)/CLOCKS_PER_SEC;
 
-	printf("t=%f seconds\n",duration);
+	// printf("t=%f seconds\n",duration);
 	return 0;
 }

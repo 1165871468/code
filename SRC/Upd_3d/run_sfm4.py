@@ -47,8 +47,11 @@ def solve(run, cfg, name, adjoint=False):
     config.write_text("".join(f"{k} = {v}\n" for k, v in cfg.items()), encoding="utf-8")
     env = dict(os.environ, SFM_CAPTURE_PREFIX=str(run / name))
     env.pop("SFM_CAPTURE_ADJOINT", None)
+    env.pop("SFM_PULSE_ON_GRID", None)
     if adjoint:
         env["SFM_CAPTURE_ADJOINT"] = "1"
+    elif cfg["source_time_file"] == INPUT / "pulse.txt":
+        env["SFM_PULSE_ON_GRID"] = "1"
     # Native output paths are relative to this working directory.
     subprocess.run([str(NATIVE), str(config)], cwd=run / "Src", env=env, check=True)
 
@@ -132,6 +135,8 @@ def main(rank, size):
     for key in ("source_time_file", "delta_file"):
         base[key] = INPUT / hybrid[key]
         if not base[key].is_file():
+            if base[key] == INPUT / "pulse.txt":
+                raise FileNotFoundError(f"Run pythonx {HERE.parent / 'Model/generate_pulse.py'} first")
             raise FileNotFoundError(f"copy the original Src_sfm4 {key} to {base[key]}")
 
     for key, filename in (
@@ -143,7 +148,7 @@ def main(rank, size):
     q, r = divmod(len(arrivals),size)
     start = rank*q+min(rank,r)
     for pair, (duration,) in arrivals[start:start+q+(rank<r)]:
-        print(f"SFM4 rank {rank}: {pair}",flush=True)
+        # print(f"SFM4 rank {rank}: {pair}",flush=True)
         run_pair(pair, duration, base, *(tables[k][pair] for k in ("grid","geometry","shots","receivers")))
 
 if __name__ == "__main__":

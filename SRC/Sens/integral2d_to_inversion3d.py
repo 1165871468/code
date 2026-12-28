@@ -122,7 +122,7 @@ def main():
         save(INTEGRAL_2D_TEMPLATE.format(ns=ns, nr=nr), integral_2d)
         save(PROFILE_3D_TEMPLATE.format(ns=ns, nr=nr), profile_3d)
         save(INVERSION_3D_TEMPLATE.format(ns=ns, nr=nr), projected)
-        print(f"s{ns}_r{nr}: {len(kernel)} 个剖面点，已回投到经纬深网格")
+        # print(f"s{ns}_r{nr}: {len(kernel)} 个剖面点，已回投到经纬深网格")
 
 
 if __name__ == "__main__":

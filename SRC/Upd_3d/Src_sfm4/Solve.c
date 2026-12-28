@@ -363,8 +363,8 @@ static ExchangePlan prepare_exchange(int nx, int L, int iz, double dx, double dz
         fprintf(stderr, "SEM interface must have both physical endpoints\n");
         exit(EXIT_FAILURE);
     }
-    printf("FDM->SEM exchange: physical=%zu (x=0: %zu, x=X: %zu), PML=%zu, PML stencil=%d\n",
-           plan.nphysical, left_endpoint, right_endpoint, plan.npml, pml_points);
+    // printf("FDM->SEM exchange: physical=%zu (x=0: %zu, x=X: %zu), PML=%zu, PML stencil=%d\n",
+    //        plan.nphysical, left_endpoint, right_endpoint, plan.npml, pml_points);
     return plan;
 }
 
@@ -580,7 +580,7 @@ void Update(short ndiv,long elem,double len,short num,short nstep,short nsnap,sh
 
 
 	////////////////////////////////////////////////////////////////////////////////////
-	printf("Start find FDM's nodes...\n");
+	// printf("Start find FDM's nodes...\n");
 
 	Find_sf_position_rec(num, Nr, Nxw, Nzw, Z, Ufx, Ufz, Rec_f, FDM_array_x, FDM_array_z, Rloc);
 
@@ -593,7 +593,7 @@ void Update(short ndiv,long elem,double len,short num,short nstep,short nsnap,sh
                                                    pnode_num, node2_array, node3_total, node_array,
                                                    fdm->pml_exchange_points);
 
-	printf("Finished\n\n");
+	// printf("Finished\n\n");
 
 	///////////////////////////////////////////////////////////////////////////////////////////////
 	if(Nr_s == 0)
@@ -613,10 +613,10 @@ void Update(short ndiv,long elem,double len,short num,short nstep,short nsnap,sh
 	///////////////////////////////////// Calculation of sem  /////////////////////////////////////
 	for(Ni = 1; Ni <= Nt; Ni++)
 	{
-		if(Ni % nstep == 0)
-		{
-			printf("%6.4fs\n", Ni * dt);
-		}
+		// if(Ni % nstep == 0)
+		// {
+		// 	printf("%6.4fs\n", Ni * dt);
+		// }
 
 //		Ri = Ricker(Ni - 1, dt, F);
 		Ri = Sem_ri[Ni-1];
@@ -835,11 +835,12 @@ void Update(short ndiv,long elem,double len,short num,short nstep,short nsnap,sh
 /////////////////////////////ricker wavelet///////////////////////////////////////////////
 double Ricker(int nT,double Dt,double F)
 {
-	double T0,T,Ft;
-	T0 = 0.6;
-	T = Dt*nT;
-	Ft=(1.0-2.0*(PI*PI*F*F*(T-T0)*(T-T0)))*exp(-PI*PI*F*F*(T-T0)*(T-T0));
-	return Ft;
+    double T0,T,Ft;
+    T0 = 1.0/F + 0.1;
+    T = Dt*nT;
+    Ft=(1.0-2.0*(PI*PI*F*F*(T-T0)*(T-T0)))
+       *exp(-PI*PI*F*F*(T-T0)*(T-T0));
+    return Ft;
 }
 //////////////////////////////////////////////////////////////////////////////////////////
 
