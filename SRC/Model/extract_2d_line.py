@@ -8,7 +8,7 @@ from read_file import read_inversion_config3d
 from spherical_profiles import RADIUS, unit
 
 INPUT = Path("../../Input")
-OUTPUT = Path("../../Output/Model/profile2d")
+OUTPUT = Path("../../Output/Model/Profile2d")
 EPS = 1e-12                  # 弧度或单位球向量
 COORD_TOL = 1e-10            # 度
 

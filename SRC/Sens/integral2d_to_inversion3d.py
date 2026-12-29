@@ -14,7 +14,7 @@ from spherical_profiles import scatter, stencil
 
 CONFIG_FILE = Path("../../Input/parameters_inversion3d.config")
 ERROR_FILE = Path("../../Output/Error/Error.txt")
-LINE_FILE = Path("../../Output/Model/profile2d/line.txt")
+LINE_FILE = Path("../../Output/Model/Profile2d/line.txt")
 SMOOTH_TEMPLATE = "../../Output/Kernel/Kernel_soomth_s{ns}_r{nr}.dat"
 INTEGRAL_2D_TEMPLATE = "../../Output/Kernel/Kernel_integral2d_s{ns}_r{nr}.dat"
 PROFILE_3D_TEMPLATE = "../../Output/Kernel/Kernel_profile3d_s{ns}_r{nr}.dat"
@@ -122,7 +122,7 @@ def main():
         save(INTEGRAL_2D_TEMPLATE.format(ns=ns, nr=nr), integral_2d)
         save(PROFILE_3D_TEMPLATE.format(ns=ns, nr=nr), profile_3d)
         save(INVERSION_3D_TEMPLATE.format(ns=ns, nr=nr), projected)
-        print(f"s{ns}_r{nr}: {len(kernel)} 个剖面点，已回投到经纬深网格")
+        # print(f"s{ns}_r{nr}: {len(kernel)} 个剖面点，已回投到经纬深网格")
 
 
 if __name__ == "__main__":

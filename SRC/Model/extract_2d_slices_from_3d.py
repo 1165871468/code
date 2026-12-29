@@ -9,7 +9,7 @@ from spherical_profiles import read_grid, sample, stencil
 
 
 def main():
-    axes, model = read_grid(Path("../../Output/Model/Forver/vel3d.txt"), 3)
+    axes, model = read_grid(Path("../../Output/Model/Forward/vel3d.txt"), 3)
     sections = read_sections("../../Output/Mesh/mesh_summary.txt")
     for ns, nr, lon0, lat0, _, lon1, lat1, _, length in np.loadtxt(OUTPUT / "line.txt", ndmin=2):
         pair = (int(ns), int(nr))

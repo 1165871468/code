@@ -47,18 +47,16 @@ class SmoothingParameters:
 
 
 def read_smoothing_parameters(filename):
-    """兼容 17 行旧配置和含正演网格数的 18 行配置。"""
+    """第 19 行为联合权重，前 18 行位置不变。保留旧的 17 行输入。"""
     with Path(filename).open(encoding="utf-8") as file:
         rows = [line.split("c:", 1)[0].split() for line in file]
     rows = [row for row in rows if row]
-    if len(rows) not in (17, 18):
-        raise ValueError(f"{filename}: 反演配置格式不正确（需要 17 或 18 行）")
-
-    offset = len(rows) - 17  # 18 行版本在震源数前增加了一行正演网格数
-    parameters = SmoothingParameters(
-        wavelength=float(rows[7 + offset][0]),
-        num_cores=int(rows[16 + offset][0]),
-    )
+    if len(rows) == 17:
+        parameters = SmoothingParameters(float(rows[7][0]), int(rows[16][0]))
+    else:
+        from read_file import read_inversion_config3d
+        config = read_inversion_config3d(filename)
+        parameters = SmoothingParameters(config.wavelength, config.num_cores)
     if parameters.wavelength <= 0 or parameters.num_cores < 1:
         raise ValueError(f"{filename}: 主波长或核数无效")
     return parameters
