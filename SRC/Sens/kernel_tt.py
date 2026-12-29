@@ -6,11 +6,12 @@ from pathlib import Path
 from read_file import read_inversion_config3d
 
 
-CONFIG_FILE = Path("../../Input/parameters_inversion3d.config")
-ERROR_FILE = Path("../../Output/Error/Error.txt")
-KERNEL_TEMPLATE = "../../Output/Kernel/Kernel_inversion3d_s{ns}_r{nr}.dat"
-SENSITIVITY_IN_FILE = Path("../../Output/Model/Inversion/Sensitivity_in_tt.dat")
-SENSITIVITY_SUM_FILE = Path("../../Output/Model/Inversion/Sensitivity_sum_tt.dat")
+ROOT = Path(__file__).resolve().parents[2]
+CONFIG_FILE = ROOT / "Input/parameters_inversion3d.config"
+ERROR_FILE = ROOT / "Output/Error/Error.txt"
+KERNEL_DIR = ROOT / "Output/Kernel"
+SENSITIVITY_IN_FILE = ROOT / "Output/Model/Inversion/Sensitivity_in_tt.dat"
+SENSITIVITY_SUM_FILE = ROOT / "Output/Model/Inversion/Sensitivity_sum_tt.dat"
 OUTPUT_FMT = "%.15e"
 
 
@@ -59,7 +60,7 @@ def main():
     # 每个震源—台站对占一段连续的 N 个标量，顺序与 Error.txt 一致
     with SENSITIVITY_IN_FILE.open("w", encoding="utf-8") as stream:
         for ns, nr in pairs:
-            path = Path(KERNEL_TEMPLATE.format(ns=ns, nr=nr))
+            path = KERNEL_DIR / f"Kernel_inversion3d_s{ns}_r{nr}.dat"
             values = read_kernel(path, coordinates)
             np.savetxt(stream, values, fmt=OUTPUT_FMT)
             total += values

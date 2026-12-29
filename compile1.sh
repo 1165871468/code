@@ -1,4 +1,6 @@
 #!/bin/bash
+set -e
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 #######################
 path=`pwd`
 start_time=$(date +%s)
@@ -16,12 +18,13 @@ cd ../Inver
 make clean
 make
 mv ./Inversion_tt_3d ../Inversion_tt_3d
-# mv ./Inversion_cs ../Inversion_cs
-# mv ./Inversion_cr ../Inversion_cr
+mv ./Inversion_cs_3d ../Inversion_cs_3d
+mv ./Inversion_ct_3d ../Inversion_ct_3d
+mv ./Inversion_joint_3d ../Inversion_joint_3d
 #######################
 
 #######################
-cd $path
+cd "$path"
 ff1=Output
 ff2=Output/Error
 ff3=Output/Kernel

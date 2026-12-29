@@ -120,6 +120,7 @@ class InversionConfig3D:
     inversion_method: int
     python_command: str
     num_cores: int
+    joint_weights: tuple[float, float, float] = (1.0, 1.0, 1.0)
 
 ######################################################
 ############# read configuration file ################
@@ -163,6 +164,10 @@ def read_inversion_config3d(filename: str | Path) -> InversionConfig3D:
         1,  # num_cores
     ]
 
+    # Legacy 18-row configurations use equal model weights.
+    if len(rows) == 18:
+        rows.append((19, ["1", "1", "1"]))
+    expected_counts.append(3)  # TT, CS, CT
     if len(rows) != len(expected_counts):
         raise ValueError(
             f"expected {len(expected_counts)} parameter lines, "
@@ -213,6 +218,7 @@ def read_inversion_config3d(filename: str | Path) -> InversionConfig3D:
             inversion_method=int(rows[15][1][0]),
             python_command=rows[16][1][0],
             num_cores=int(rows[17][1][0]),
+            joint_weights=tuple(map(float, rows[18][1])),
         )
 
     except ValueError as exc:
@@ -262,10 +268,10 @@ def validate_inversion_config3d(config: InversionConfig3D) -> None:
     if config.num_iterations < 1:
         raise ValueError("num_iterations must be >= 1")
 
-    if config.max_perturbation < 0.0:
+    if not np.isfinite(config.max_perturbation) or config.max_perturbation < 0.0:
         raise ValueError("max_perturbation must be >= 0")
 
-    if config.damping_factor < 0.0:
+    if not np.isfinite(config.damping_factor) or config.damping_factor < 0.0:
         raise ValueError("damping_factor must be >= 0")
 
     if config.smoothing_factor < 0.0:
@@ -273,6 +279,11 @@ def validate_inversion_config3d(config: InversionConfig3D) -> None:
 
     if config.inversion_method not in (1, 2, 3, 4):
         raise ValueError("inversion_method must be 1, 2, 3 or 4")
+
+    weights = config.joint_weights
+    if (len(weights) != 3 or not np.isfinite(sum(weights))
+            or min(weights) < 0 or sum(weights) <= 0):
+        raise ValueError("Expected three nonnegative joint weights with positive finite sum")
 
     if not config.python_command:
         raise ValueError("python_command cannot be empty")
@@ -320,6 +331,7 @@ def print_inversion_config3d(config: InversionConfig3D) -> None:
     print(f"Inversion method         : {config.inversion_method}")
     print(f"Python command           : {config.python_command}")
     print(f"CPU cores                : {config.num_cores}")
+    print(f"Joint weights (TT CS CT) : {config.joint_weights}")
 
 ######################################################
 ############# read initial model file ################

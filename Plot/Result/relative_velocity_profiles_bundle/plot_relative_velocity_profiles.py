@@ -13,7 +13,7 @@ from matplotlib.colors import BoundaryNorm, ListedColormap
 from scipy.interpolate import RegularGridInterpolator
 ##############################################################
 
-file_name = "vel3d_2.txt"
+file_name = "vel3d_1.txt"
 
 BASE_DIR = Path("./")
 INPUT_DIR = Path("../../../Output/Result")
